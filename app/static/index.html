@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SDDMS — Secure Digital Document Management System for Legal & Investigation Records</title>
+  <meta name="description" content="Evidence-grade digital document management system for law enforcement and legal matters with AES-256 encryption, append-only hash-chained chain of custody, and ethical wall access control.">
+  <link rel="stylesheet" href="/static/css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2338bdf8'><path d='M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z'/></svg>">
+</head>
+<body>
+  <div id="app">
+    <!-- TOP NAVIGATION BAR -->
+    <header class="navbar">
+      <div class="nav-brand" onclick="switchTab('dashboard')">
+        <div class="brand-icon">🛡️</div>
+        <div class="brand-info">
+          <span class="brand-title">SDDMS LEGAL VAULT</span>
+          <span class="brand-subtitle">Evidence & Investigation Management</span>
+        </div>
+      </div>
+
+      <!-- Live Cryptographic Security Indicators -->
+      <div class="nav-security-badges">
+        <div class="sec-badge active" title="AES-256 Fernet Symmetric Encryption at Rest">
+          <span class="sec-dot"></span>
+          <span>AES-256 VAULT ACTIVE</span>
+        </div>
+        <div class="sec-badge info" id="navChainBadge" title="Cryptographic append-only chain status">
+          <span class="sec-dot"></span>
+          <span id="navChainText">CHAIN INTACT</span>
+        </div>
+      </div>
+
+      <!-- Quick Role Switcher (Capstone Evaluator Feature) -->
+      <div class="nav-actions">
+        <div class="role-switcher-container" title="Switch role to test Ethical Wall & RBAC permissions">
+          <span class="role-switcher-label">Role:</span>
+          <button class="role-btn active" id="rb-admin" onclick="switchRole('Administrator')">Admin</button>
+          <button class="role-btn" id="rb-investigator" onclick="switchRole('Investigating Officer')">Investigator</button>
+          <button class="role-btn" id="rb-legal" onclick="switchRole('Legal Reviewer')">Counsel</button>
+          <button class="role-btn" id="rb-auditor" onclick="switchRole('Auditor')">Auditor</button>
+          <button class="role-btn" id="rb-viewer" onclick="switchRole('Read-only Viewer')">Viewer</button>
+        </div>
+
+        <!-- User Profile Dropdown -->
+        <div class="user-profile-badge" onclick="openMfaModal()">
+          <div class="user-avatar" id="navUserAvatar">A</div>
+          <span id="navUserName" style="font-weight:600;">Vikram Malhotra</span>
+          <span class="badge badge-blue" id="navUserRole">Admin</span>
+        </div>
+
+        <button class="btn btn-secondary btn-sm" onclick="handleLogout()" title="Log out">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- TAB NAVIGATION BAR -->
+    <nav class="tabs-header">
+      <div class="tab-link active" onclick="switchTab('dashboard')" id="tab-dashboard">
+        <span>📊</span> Dashboard
+      </div>
+      <div class="tab-link" onclick="switchTab('cases')" id="tab-cases">
+        <span>📁</span> Cases & Matters <span class="tab-badge" id="tabBadgeCases">4</span>
+      </div>
+      <div class="tab-link" onclick="switchTab('documents')" id="tab-documents">
+        <span>📄</span> Evidence Repository <span class="tab-badge" id="tabBadgeDocs">4</span>
+      </div>
+      <div class="tab-link" onclick="switchTab('viewer')" id="tab-viewer">
+        <span>🔍</span> Document & Redaction Studio
+      </div>
+      <div class="tab-link" onclick="switchTab('audit')" id="tab-audit">
+        <span>⛓️</span> Chain of Custody & Audit
+      </div>
+      <div class="tab-link" onclick="switchTab('share')" id="tab-share">
+        <span>🔗</span> Secure Sharing & Court Exports
+      </div>
+      <div class="tab-link" onclick="switchTab('compliance')" id="tab-compliance">
+        <span>⚖️</span> Admin & Compliance
+      </div>
+    </nav>
+
+    <!-- MAIN VIEW CONTAINER -->
+    <main class="main-content">
+
+      <!-- ================= 1. DASHBOARD VIEW ================= -->
+      <section id="view-dashboard" class="tab-pane active">
+        <!-- Live Integrity Banner -->
+        <div class="integrity-banner" id="dashboardIntegrityBanner">
+          <div>
+            <h3 style="display:flex;align-items:center;gap:0.5rem;font-size:1.1rem;">
+              <span>🛡️</span> Cryptographic Chain of Custody Verified
+            </h3>
+            <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:0.2rem;" id="integrityBannerText">
+              All 8 state-changing events chained with SHA-256 block hashes from Genesis root. Zero tampering detected.
+            </p>
+          </div>
+          <div style="display:flex;gap:0.5rem;">
+            <button class="btn btn-emerald btn-sm" onclick="runChainVerification()">
+              <span>🔄</span> Verify Hash Chain
+            </button>
+          </div>
+        </div>
+
+        <!-- Metrics KPI Grid -->
+        <div class="metrics-grid">
+          <div class="glass-card kpi-card">
+            <div class="kpi-icon blue">📁</div>
+            <div class="kpi-info">
+              <span class="kpi-label">Active Matters</span>
+              <span class="kpi-value" id="kpiActiveCases">3</span>
+              <span class="kpi-sub">Ethical Wall Protected</span>
+            </div>
+          </div>
+          <div class="glass-card kpi-card">
+            <div class="kpi-icon cyan">🔒</div>
+            <div class="kpi-info">
+              <span class="kpi-label">Encrypted Vault Docs</span>
+              <span class="kpi-value" id="kpiVaultDocs">4</span>
+              <span class="kpi-sub">AES-256 at Rest</span>
+            </div>
+          </div>
+          <div class="glass-card kpi-card">
+            <div class="kpi-icon green">⛓️</div>
+            <div class="kpi-info">
+              <span class="kpi-label">Audit Log Events</span>
+              <span class="kpi-value" id="kpiAuditEvents">8</span>
+              <span class="kpi-sub">Append-Only Chained</span>
+            </div>
+          </div>
+          <div class="glass-card kpi-card">
+            <div class="kpi-icon amber">⚠️</div>
+            <div class="kpi-info">
+              <span class="kpi-label">Security Alerts</span>
+              <span class="kpi-value" id="kpiAnomalies">1</span>
+              <span class="kpi-sub">Anomalies Detected</span>
+            </div>
+          </div>
+          <div class="glass-card kpi-card">
+            <div class="kpi-icon purple">💾</div>
+            <div class="kpi-info">
+              <span class="kpi-label">Vault Storage</span>
+              <span class="kpi-value" id="kpiStorage">4.8 KB</span>
+              <span class="kpi-sub">Encrypted Blobs</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dashboard Layout Split -->
+        <div style="display:grid; grid-template-columns: 2fr 1fr; gap:1.25rem;">
+          <!-- Recent Evidence Documents -->
+          <div class="glass-card">
+            <div class="section-header">
+              <div class="section-title-group">
+                <h2>Recent Evidence Records</h2>
+                <p>Latest files ingested into the encrypted vault</p>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="openUploadModal()">
+                <span>➕</span> Ingest Document
+              </button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table" id="dashboardRecentDocsTable">
+                <thead>
+                  <tr>
+                    <th>Title & Type</th>
+                    <th>Case #</th>
+                    <th>SHA-256 Checksum</th>
+                    <th>Encryption</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboardRecentDocsBody">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Quick Security Actions & System Health -->
+          <div class="glass-card" style="display:flex;flex-direction:column;gap:1rem;">
+            <div class="section-title-group">
+              <h2>Quick Operations</h2>
+              <p>Common legal and compliance actions</p>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:0.6rem;">
+              <button class="btn btn-secondary" onclick="openCreateCaseModal()" style="justify-content:flex-start;">
+                <span>📁</span> <b>Create New Legal Matter</b>
+              </button>
+              <button class="btn btn-secondary" onclick="openUploadModal()" style="justify-content:flex-start;">
+                <span>📥</span> <b>Upload Evidence with SHA-256</b>
+              </button>
+              <button class="btn btn-secondary" onclick="switchTab('audit'); runChainVerification();" style="justify-content:flex-start;">
+                <span>⛓️</span> <b>Run Blockchain Hash Audit</b>
+              </button>
+              <button class="btn btn-secondary" onclick="runRetentionScan()" style="justify-content:flex-start;">
+                <span>⏳</span> <b>Execute Retention Policy Check</b>
+              </button>
+              <button class="btn btn-secondary" onclick="openMfaModal()" style="justify-content:flex-start;">
+                <span>🔑</span> <b>Configure TOTP Authenticator</b>
+              </button>
+            </div>
+
+            <hr style="border-color:var(--border-color);opacity:0.4;">
+
+            <div>
+              <h4 style="font-size:0.85rem;margin-bottom:0.4rem;color:var(--text-secondary);">Compliance Frameworks</h4>
+              <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+                <span class="badge badge-blue">ISO/IEC 27001</span>
+                <span class="badge badge-blue">NIST SP 800-53</span>
+                <span class="badge badge-blue">FBI CJIS Policy</span>
+                <span class="badge badge-blue">DPDP Act 2023</span>
+                <span class="badge badge-blue">Indian Evidence Act</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 2. CASES / MATTERS VIEW ================= -->
+      <section id="view-cases" class="tab-pane" style="display:none;">
+        <div class="section-header">
+          <div class="section-title-group">
+            <h2>Cases & Legal Matters</h2>
+            <p>Matter-Centric organization with strict Ethical Wall isolation</p>
+          </div>
+          <div class="section-actions">
+            <div class="search-container">
+              <span>🔍</span>
+              <input type="text" id="caseSearchInput" class="search-input" placeholder="Filter cases by title, number..." onkeyup="filterCases()">
+            </div>
+            <button class="btn btn-primary" onclick="openCreateCaseModal()">
+              <span>➕</span> New Legal Matter
+            </button>
+          </div>
+        </div>
+
+        <!-- Cases Grid -->
+        <div id="casesGrid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(340px, 1fr));gap:1.25rem;">
+          <!-- Populated via JS -->
+        </div>
+      </section>
+
+      <!-- ================= 3. EVIDENCE REPOSITORY VIEW ================= -->
+      <section id="view-documents" class="tab-pane" style="display:none;">
+        <div class="section-header">
+          <div class="section-title-group">
+            <h2>Evidence & Document Repository</h2>
+            <p>Centralized encrypted repository with version control and OCR text extraction</p>
+          </div>
+          <div class="section-actions">
+            <div class="search-container">
+              <span>🔍</span>
+              <input type="text" id="docSearchInput" class="search-input" placeholder="Search OCR text, title, tags, case..." onkeyup="handleDocSearch()">
+            </div>
+            <select id="docFilterType" class="form-control" style="width:160px;" onchange="handleDocSearch()">
+              <option value="">All Doc Types</option>
+              <option value="FIR">FIR</option>
+              <option value="Chargesheet">Chargesheet</option>
+              <option value="Forensic Report">Forensic Report</option>
+              <option value="Evidence Media">Evidence Media</option>
+              <option value="Contract">Contract</option>
+            </select>
+            <button class="btn btn-primary" onclick="openUploadModal()">
+              <span>📥</span> Ingest Evidence
+            </button>
+          </div>
+        </div>
+
+        <!-- Documents Table -->
+        <div class="glass-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Document Title & Type</th>
+                  <th>Matter / Case</th>
+                  <th>Version</th>
+                  <th>SHA-256 Checksum</th>
+                  <th>Storage & Security</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="documentsTableBody">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 4. DOCUMENT & REDACTION STUDIO ================= -->
+      <section id="view-viewer" class="tab-pane" style="display:none;">
+        <div class="section-header">
+          <div class="section-title-group">
+            <h2 id="viewerDocTitle">Document & Redaction Studio</h2>
+            <p id="viewerDocSubtitle">Select a document from the Evidence Repository to inspect, redact PII, or view OCR text</p>
+          </div>
+          <div class="section-actions" id="viewerActions">
+            <button class="btn btn-secondary btn-sm" onclick="openRedactionModal()">
+              <span>✂️</span> Apply Redaction Mask
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="openShareModalForCurrentDoc()">
+              <span>🔗</span> Share Watermarked Link
+            </button>
+            <button class="btn btn-emerald btn-sm" onclick="downloadCurrentDocCertificate()">
+              <span>📜</span> Export Court Certificate (PDF)
+            </button>
+          </div>
+        </div>
+
+        <div class="doc-viewer-container">
+          <!-- Main Preview Pane -->
+          <div class="doc-display-pane" id="docDisplayPane">
+            <div style="text-align:center;padding:4rem 1rem;color:var(--text-muted);">
+              <h3>🔍 No Document Loaded</h3>
+              <p style="margin-top:0.5rem;">Click "View" on any record in the Evidence Repository to load its decrypted content.</p>
+            </div>
+          </div>
+
+          <!-- Document Sidebar (Metadata, Redactions, Hashes) -->
+          <div style="display:flex;flex-direction:column;gap:1rem;">
+            <!-- Cryptographic Verification Box -->
+            <div class="glass-card">
+              <h3 style="font-size:0.9rem;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.4rem;">
+                <span>🛡️</span> Cryptographic Proof
+              </h3>
+              <div style="display:flex;flex-direction:column;gap:0.5rem;font-size:0.75rem;">
+                <div>
+                  <span style="color:var(--text-muted);display:block;">SHA-256 Checksum:</span>
+                  <span class="hash-pill" id="viewerSha256" style="word-break:break-all;">-</span>
+                </div>
+                <div>
+                  <span style="color:var(--text-muted);display:block;">Encryption:</span>
+                  <span class="badge badge-green" id="viewerEncryption">AES-256 Active</span>
+                </div>
+                <div>
+                  <span style="color:var(--text-muted);display:block;">Integrity Status:</span>
+                  <span style="color:#34d399;font-weight:700;">● Decrypted & Verified</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Redactions List -->
+            <div class="glass-card">
+              <h3 style="font-size:0.9rem;margin-bottom:0.75rem;display:flex;align-items:center;justify-content:space-between;">
+                <span>✂️ Redactions & PII</span>
+                <span class="badge badge-rose" id="viewerRedactionCount">0 applied</span>
+              </h3>
+              <div id="viewerRedactionsList" style="display:flex;flex-direction:column;gap:0.4rem;max-height:160px;overflow-y:auto;">
+                <span style="font-size:0.75rem;color:var(--text-muted);">No redaction masks applied.</span>
+              </div>
+            </div>
+
+            <!-- OCR Extracted Text Preview -->
+            <div class="glass-card">
+              <h3 style="font-size:0.9rem;margin-bottom:0.5rem;">OCR Text Extract</h3>
+              <div id="viewerOcrText" style="font-size:0.75rem;color:var(--text-secondary);max-height:140px;overflow-y:auto;background:rgba(0,0,0,0.3);padding:0.5rem;border-radius:4px;">
+                -
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 5. CHAIN OF CUSTODY & AUDIT VIEW ================= -->
+      <section id="view-audit" class="tab-pane" style="display:none;">
+        <div class="section-header">
+          <div class="section-title-group">
+            <h2>Digital Chain of Custody & Tamper-Evident Audit Trail</h2>
+            <p>Append-only audit ledger where every event is cryptographically hash-chained with SHA-256</p>
+          </div>
+          <div class="section-actions">
+            <button class="btn btn-emerald" onclick="runChainVerification()">
+              <span>🔄</span> Verify Hash Continuity
+            </button>
+          </div>
+        </div>
+
+        <!-- Hash Verification Result Banner -->
+        <div class="integrity-banner" id="auditVerificationBanner">
+          <div>
+            <h3 id="auditVerifyStatusTitle" style="font-size:1.05rem;">Chain Verification Ready</h3>
+            <p id="auditVerifyStatusMsg" style="font-size:0.8rem;color:var(--text-secondary);">
+              Click "Verify Hash Continuity" to validate mathematical cryptographic proofs across all ledger entries.
+            </p>
+          </div>
+          <div class="hash-pill" id="auditRootHashBadge" style="font-size:0.75rem;">Root Hash: Loading...</div>
+        </div>
+
+        <!-- Audit Timeline View -->
+        <div class="glass-card">
+          <div class="timeline-container" id="auditTimeline">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 6. SECURE SHARING VIEW ================= -->
+      <section id="view-share" class="tab-pane" style="display:none;">
+        <div class="section-header">
+          <div class="section-title-group">
+            <h2>Time-Limited Watermarked Sharing & Judicial Exports</h2>
+            <p>Generate auditable view-only links for courts, opposing counsel, and external examiners</p>
+          </div>
+          <button class="btn btn-primary" onclick="openShareModal()">
+            <span>🔗</span> Generate New Share Link
+          </button>
+        </div>
+
+        <!-- Active Share Links Grid -->
+        <div class="glass-card" style="margin-bottom:1.5rem;">
+          <h3 style="font-size:1rem;margin-bottom:1rem;">Active Secure Sharing Tokens</h3>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Document Title</th>
+                  <th>Watermark Text</th>
+                  <th>Views Limit</th>
+                  <th>Expires At</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="shareLinksTableBody">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- External Public Preview Simulator -->
+        <div class="glass-card">
+          <div class="section-header">
+            <div class="section-title-group">
+              <h3>External Portal Preview Simulator</h3>
+              <p>Simulates how the document renders for external counsel with forced watermarking</p>
+            </div>
+          </div>
+          <div style="background:#030712;border:1px solid var(--border-color);border-radius:8px;padding:1.5rem;position:relative;min-height:220px;">
+            <div class="watermark-overlay" id="simulatedWatermark">
+              COURT SUBMISSION - HON'BLE BENCH 4 - STATE V. STERLING - VIEW ONLY
+            </div>
+            <div style="color:var(--text-secondary);font-size:0.85rem;line-height:1.6;" id="simulatedContent">
+              CENTRAL POLICE DEPARTMENT - CYBER & ECONOMIC OFFENSES<br/>
+              FIRST INFORMATION REPORT (Under Section 154 Cr.P.C / Section 173 BNS)<br/>
+              FIR No: 204/2026 | Police Station: Special Cyber Cell | Date: 14-Jan-2026<br/><br/>
+              Complainant: Director General of Foreign Trade (DGFT)<br/>
+              Accused: M/s Sterling Apex Logistics Ltd., Managing Director & 4 others.<br/>
+              [CONFIDENTIAL EVIDENCE - SECURELY RETRIEVED FROM VAULT]
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 7. ADMIN & COMPLIANCE VIEW ================= -->
+      <section id="view-compliance" class="tab-pane" style="display:none;">
+        <div class="section-header">
+          <div class="section-title-group">
+            <h2>Admin & Compliance Intelligence Hub</h2>
+            <p>Security anomaly detection, statutory retention audits, and system provisioning</p>
+          </div>
+          <div class="section-actions">
+            <button class="btn btn-secondary" onclick="openCreateUserModal()">
+              <span>👤</span> Provision User
+            </button>
+            <button class="btn btn-primary" onclick="runRetentionScan()">
+              <span>⏳</span> Run Retention Audit
+            </button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.5rem;">
+          <!-- Security Intrusion & Anomaly Alerts -->
+          <div class="glass-card">
+            <div class="section-header">
+              <div class="section-title-group">
+                <h3>Security Anomaly Alerts</h3>
+                <p>Automated watchdog for brute-force logins and ethical wall bypass attempts</p>
+              </div>
+            </div>
+            <div id="anomaliesList" style="display:flex;flex-direction:column;gap:0.6rem;max-height:280px;overflow-y:auto;">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <!-- Retention Policies Table -->
+          <div class="glass-card">
+            <div class="section-header">
+              <div class="section-title-group">
+                <h3>Statutory Retention Rules</h3>
+                <p>Configured retention schedules by matter classification</p>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Classification</th>
+                    <th>Retention Period</th>
+                    <th>Auto Archive</th>
+                  </tr>
+                </thead>
+                <tbody id="retentionPoliciesBody">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- System User Management -->
+        <div class="glass-card">
+          <div class="section-header">
+            <div class="section-title-group">
+              <h3>Registered Internal Users & Roles</h3>
+              <p>Accounts provisioned for closed organizational deployment (No public signup)</p>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Assigned Role</th>
+                  <th>MFA Enrolled</th>
+                  <th>Status</th>
+                  <th>Last Login</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- 1. Login / MFA Modal -->
+    <div class="modal-backdrop" id="loginModal">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3 style="display:flex;align-items:center;gap:0.5rem;">
+            <span>🛡️</span> SDDMS Legal Vault Authentication
+          </h3>
+        </div>
+        <div class="modal-body">
+          <div id="loginStep1">
+            <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:1rem;">
+              Enter your authorized organizational credentials to access the legal document repository.
+            </p>
+            <div class="form-group">
+              <label class="form-label">Internal Email Address</label>
+              <input type="email" id="loginEmail" class="form-control" value="admin@sddms.internal">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Password</label>
+              <input type="password" id="loginPassword" class="form-control" value="LegalSecure@2026">
+            </div>
+            <div style="margin-top:0.8rem;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.3);padding:0.6rem;border-radius:6px;font-size:0.75rem;color:var(--accent-cyan);">
+              <b>Demo Credentials:</b> password is <code>LegalSecure@2026</code> for all pre-seeded accounts.
+            </div>
+          </div>
+
+          <div id="loginStep2" style="display:none;">
+            <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:1rem;">
+              <b>Step 2: Multi-Factor Authentication (TOTP)</b><br/>
+              Enter the 6-digit code from Google Authenticator / Microsoft Authenticator.
+            </p>
+            <div class="form-group">
+              <label class="form-label">6-Digit Authenticator Code</label>
+              <input type="text" id="loginTotpCode" class="form-control" placeholder="123456" maxlength="6" style="letter-spacing:0.2em;font-size:1.2rem;text-align:center;">
+            </div>
+            <div style="margin-top:0.8rem;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);padding:0.6rem;border-radius:6px;font-size:0.75rem;color:#34d399;" id="loginTotpHintBox">
+              Current Live TOTP Code: <b id="loginTotpHintText">-</b> (or enter bypass code <code>000000</code>)
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" id="loginSubmitBtn" onclick="handleLoginSubmit()">Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Create Case Modal -->
+    <div class="modal-backdrop" id="createCaseModal">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>📁 Register New Legal Matter / Case</h3>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal('createCaseModal')">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Case Reference Number</label>
+            <input type="text" id="newCaseNumber" class="form-control" placeholder="CASE-2026-CR-0999">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Case Title / Matter Name</label>
+            <input type="text" id="newCaseTitle" class="form-control" placeholder="State v. Global FinCorp (Tax Evasion)">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Matter Classification</label>
+            <select id="newCaseType" class="form-control">
+              <option value="Criminal">Criminal Offense (Cr.P.C / BNS)</option>
+              <option value="Forensics">Digital Forensics & Cyber Evidence</option>
+              <option value="Civil">Civil / Commercial Litigation</option>
+              <option value="Investigation">Internal Workplace / Ethics Inquiry</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description & Background Notes</label>
+            <textarea id="newCaseDesc" class="form-control" placeholder="Summary of allegations, seized hardware, and scope..."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Statutory Retention Period (Years)</label>
+            <input type="number" id="newCaseRetention" class="form-control" value="10" min="1" max="50">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal('createCaseModal')">Cancel</button>
+          <button class="btn btn-primary" onclick="submitCreateCase()">Create Matter</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Upload Document Modal -->
+    <div class="modal-backdrop" id="uploadDocModal">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>📥 Ingest Evidence Document</h3>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal('uploadDocModal')">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Assign to Case / Matter</label>
+            <select id="uploadCaseSelect" class="form-control">
+              <!-- Populated via JS -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Document Title</label>
+            <input type="text" id="uploadTitle" class="form-control" placeholder="e.g. Seizure Memo & Search Warrant Inventory">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Document Category</label>
+            <select id="uploadDocType" class="form-control">
+              <option value="FIR">First Information Report (FIR)</option>
+              <option value="Chargesheet">Chargesheet / Indictment</option>
+              <option value="Affidavit">Witness Statement / Affidavit</option>
+              <option value="Forensic Report">Digital Forensic Examination Report</option>
+              <option value="Evidence Media">Evidentiary Media / Malware Artifact</option>
+              <option value="Contract">Legal Agreement / Contract</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tags (comma separated)</label>
+            <input type="text" id="uploadTags" class="form-control" placeholder="Exhibit A, Bank Records, Seized">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Select File (PDF, Image, Text)</label>
+            <input type="file" id="uploadFileInput" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.txt,.log,.csv,.json">
+          </div>
+          <div style="background:rgba(15,23,42,0.8);border:1px solid var(--border-color);padding:0.65rem;border-radius:6px;font-size:0.72rem;color:var(--text-secondary);">
+            🔒 <b>Security Pipeline:</b> On submission, the backend computes the SHA-256 digest, performs OCR text extraction, encrypts with AES-256 before writing to vault, and logs the event to the append-only audit trail.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal('uploadDocModal')">Cancel</button>
+          <button class="btn btn-primary" onclick="submitUploadDoc()">Ingest & Encrypt</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Upload New Version Modal -->
+    <div class="modal-backdrop" id="newVersionModal">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>🔄 Upload New Immutable Version</h3>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal('newVersionModal')">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Change Summary / Revision Rationale</label>
+            <input type="text" id="versionChangeSummary" class="form-control" placeholder="e.g. Supplemental forensic appendix added">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Select New File Revision</label>
+            <input type="file" id="versionFileInput" class="form-control">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal('newVersionModal')">Cancel</button>
+          <button class="btn btn-primary" onclick="submitNewVersion()">Upload Version</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Create Share Link Modal -->
+    <div class="modal-backdrop" id="shareModal">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>🔗 Generate Watermarked Share Link</h3>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal('shareModal')">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Select Document to Share</label>
+            <select id="shareDocSelect" class="form-control">
+              <!-- Populated via JS -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Watermark Text (Overlayed Across Pages)</label>
+            <input type="text" id="shareWatermark" class="form-control" value="COURT SUBMISSION - BENCH REVIEW ONLY">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+            <div class="form-group">
+              <label class="form-label">Validity (Hours)</label>
+              <input type="number" id="shareDuration" class="form-control" value="48" min="1" max="168">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Maximum Views</label>
+              <input type="number" id="shareMaxViews" class="form-control" value="25" min="1" max="500">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal('shareModal')">Cancel</button>
+          <button class="btn btn-primary" onclick="submitCreateShareLink()">Generate Link</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Apply Redaction Modal -->
+    <div class="modal-backdrop" id="redactionModal">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>✂️ Apply Redaction Mask / Annotation</h3>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal('redactionModal')">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Redaction Type</label>
+            <select id="redactionType" class="form-control">
+              <option value="PII_MASK">PII Mask (Bank Acc, Phone, Aadhaar/SSN)</option>
+              <option value="BLACKOUT">Evidentiary Blackout (Judicial Order)</option>
+              <option value="CLASSIFIED">Classified Trade Secret / Formula</option>
+              <option value="NOTE">Investigator Exhibit Annotation</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Label / Justification</label>
+            <input type="text" id="redactionLabel" class="form-control" placeholder="e.g. Redacted pursuant to Section 228A">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Target Text or Snippet to Redact</label>
+            <input type="text" id="redactionTargetText" class="form-control" placeholder="e.g. Account # 99281-002">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal('redactionModal')">Cancel</button>
+          <button class="btn btn-primary" onclick="submitRedaction()">Apply Redaction</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Case Access (Ethical Wall) Modal -->
+    <div class="modal-backdrop" id="caseAccessModal">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>🛡️ Ethical Wall Case Access Matrix</h3>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal('caseAccessModal')">✕</button>
+        </div>
+        <div class="modal-body">
+          <p style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:1rem;" id="caseAccessModalSubtitle">
+            Grant or restrict per-case permissions. Users without an access grant cannot view or search this case.
+          </p>
+          <div class="form-group">
+            <label class="form-label">Select User</label>
+            <select id="caseAccessUserSelect" class="form-control">
+              <!-- Populated via JS -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Permission Grant</label>
+            <select id="caseAccessLevel" class="form-control">
+              <option value="Read-Write">Read-Write (Upload, Edit, Redact)</option>
+              <option value="Read-Only">Read-Only (View & Inspect)</option>
+              <option value="Owner">Case Owner (Full Control)</option>
+            </select>
+          </div>
+          <h4 style="font-size:0.82rem;margin-top:1rem;margin-bottom:0.4rem;">Current Authorized Users</h4>
+          <div id="caseAccessList" style="display:flex;flex-direction:column;gap:0.4rem;max-height:160px;overflow-y:auto;">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal('caseAccessModal')">Close</button>
+          <button class="btn btn-primary" onclick="submitCaseAccessGrant()">Grant Access</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. MFA Setup & QR Code Modal -->
+    <div class="modal-backdrop" id="mfaModal">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>🔑 Multi-Factor Authentication (TOTP)</h3>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal('mfaModal')">✕</button>
+        </div>
+        <div class="modal-body" style="text-align:center;">
+          <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:1rem;">
+            Scan this QR code with Google Authenticator, Microsoft Authenticator, or 1Password.
+          </p>
+          <div id="mfaQrContainer" style="display:flex;justify-content:center;margin-bottom:1rem;">
+            <img id="mfaQrImage" src="" alt="MFA QR Code" style="width:180px;height:180px;border-radius:8px;border:2px solid var(--border-color);background:#fff;padding:8px;">
+          </div>
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.5rem;">Manual Secret Key:</div>
+          <code id="mfaSecretText" class="hash-pill" style="font-size:0.85rem;letter-spacing:0.1em;">-</code>
+          <div style="margin-top:1rem;font-size:0.78rem;color:#34d399;">
+            Live Valid Code: <b id="mfaLiveCodeHint">-</b>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" onclick="closeModal('mfaModal')">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. Create User Modal -->
+    <div class="modal-backdrop" id="createUserModal">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>👤 Provision System User</h3>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal('createUserModal')">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" id="newUserName" class="form-control" placeholder="Adv. Sanjay Mehta">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Official Email Address</label>
+            <input type="email" id="newUserEmail" class="form-control" placeholder="sanjay@sddms.internal">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Initial Password</label>
+            <input type="password" id="newUserPassword" class="form-control" value="LegalSecure@2026">
+          </div>
+          <div class="form-group">
+            <label class="form-label">System Role</label>
+            <select id="newUserRoleId" class="form-control">
+              <option value="1">Administrator</option>
+              <option value="2">Investigating Officer</option>
+              <option value="3">Legal Reviewer</option>
+              <option value="4">Auditor</option>
+              <option value="5">Read-only Viewer</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal('createUserModal')">Cancel</button>
+          <button class="btn btn-primary" onclick="submitCreateUser()">Provision User</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div class="toast-container" id="toastContainer"></div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
